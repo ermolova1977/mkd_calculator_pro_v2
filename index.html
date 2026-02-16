@@ -1,0 +1,176 @@
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>МКД Cost Calculator PRO</title>
+
+<style>
+:root{
+--bg:#0b1020;
+--card:#121a33;
+--line:#243055;
+--text:#e9eeff;
+--muted:#9aa7c7;
+--ok:#22c55e;
+--warn:#fbbf24;
+--bad:#ef4444;
+--accent:#60a5fa;
+--mono:ui-monospace,Consolas,monospace;
+--sans:system-ui,-apple-system,Segoe UI,Roboto,Arial;
+}
+body{margin:0;background:linear-gradient(120deg,#070a14,#0b1020);color:var(--text);font-family:var(--sans);}
+.wrap{max-width:1300px;margin:30px auto;padding:0 20px;}
+h1{font-size:20px;margin-bottom:20px}
+.card{background:rgba(18,26,51,.85);border:1px solid rgba(96,165,250,.15);border-radius:14px;padding:18px;margin-bottom:18px}
+h2{font-size:14px;margin-bottom:10px;color:#cfe0ff}
+.row{display:grid;grid-template-columns:1.4fr 1fr;gap:10px;margin-bottom:8px;align-items:center}
+input{width:100%;padding:8px;border-radius:8px;border:1px solid #334155;background:#0b1229;color:white}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td,th{padding:8px;border-bottom:1px solid #334155;text-align:right}
+th{text-align:left}
+.kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}
+.k{background:#0b1229;border-radius:10px;padding:10px}
+.k .t{font-size:11px;color:var(--muted)}
+.k .v{font-family:var(--mono);font-size:15px;margin-top:6px}
+.green{color:var(--ok)}
+.red{color:var(--bad)}
+.warn{color:var(--warn)}
+.flags{margin-top:10px;font-size:12px}
+</style>
+</head>
+
+<body>
+<div class="wrap">
+<h1>Калькулятор себестоимости МКД (SPV + взаимозависимый ГП)</h1>
+
+<div class="card">
+<h2>1. Исходные данные</h2>
+<div class="row"><label>GBA (м²)</label><input id="gba" type="number" value="20000"></div>
+<div class="row"><label>NSA (м²)</label><input id="nsa" type="number" value="14000"></div>
+<div class="row"><label>Цена продажи (₽/м² NSA)</label><input id="price" type="number" value="140000"></div>
+</div>
+
+<div class="card">
+<h2>2. СМР (руб/м² GBA)</h2>
+<div class="row"><label>Конструктив</label><input id="c1" type="number" value="22000"></div>
+<div class="row"><label>Фасад</label><input id="c2" type="number" value="7000"></div>
+<div class="row"><label>Инженерия</label><input id="c3" type="number" value="12000"></div>
+<div class="row"><label>Отделка</label><input id="c4" type="number" value="8000"></div>
+<div class="row"><label>Благоустройство</label><input id="c5" type="number" value="3500"></div>
+<div class="row"><label>Прочие</label><input id="c6" type="number" value="2500"></div>
+<div class="row"><label>Лифты (фикс)</label><input id="lift" type="number" value="50000000"></div>
+<div class="row"><label>Накладные %</label><input id="overhead" type="number" value="10"></div>
+<div class="row"><label>Прибыль ГП %</label><input id="gp" type="number" value="5"></div>
+<div class="row"><label>Резерв %</label><input id="reserve" type="number" value="2"></div>
+</div>
+
+<div class="card">
+<h2>3. Прочие CAPEX</h2>
+<div class="row"><label>Земля</label><input id="land" type="number" value="200000000"></div>
+<div class="row"><label>ТУ / сети</label><input id="tu" type="number" value="120000000"></div>
+<div class="row"><label>Проектирование</label><input id="design" type="number" value="35000000"></div>
+<div class="row"><label>Проценты до ввода</label><input id="interest" type="number" value="150000000"></div>
+<div class="row"><label>Банк комиссии</label><input id="bank" type="number" value="20000000"></div>
+</div>
+
+<div class="card">
+<h2>4. Коммерческие расходы</h2>
+<div class="row"><label>% от выручки</label><input id="commercial" type="number" value="3"></div>
+</div>
+
+<div class="card">
+<h2>5. Стресс-модель</h2>
+<div class="row"><label>Изменение цены %</label><input id="stress_price" type="number" value="-10"></div>
+<div class="row"><label>Изменение СМР %</label><input id="stress_smr" type="number" value="15"></div>
+</div>
+
+<div class="card">
+<h2>Результаты</h2>
+<table>
+<tr><th>Показатель</th><th>База</th><th>Стресс</th></tr>
+<tr><td>Выручка</td><td id="rev"></td><td id="rev_s"></td></tr>
+<tr><td>Итого СМР</td><td id="smr"></td><td id="smr_s"></td></tr>
+<tr><td>Итого CAPEX</td><td id="capex"></td><td id="capex_s"></td></tr>
+<tr><td>Коммерческие расходы</td><td id="comm"></td><td id="comm_s"></td></tr>
+<tr><td><b>Профит девелопера</b></td><td id="profit"></td><td id="profit_s"></td></tr>
+<tr><td>Консолид. прибыль группы</td><td id="group"></td><td id="group_s"></td></tr>
+</table>
+
+<div class="kpi">
+<div class="k"><div class="t">СМР ₽/м² GBA</div><div class="v" id="smr_m2"></div></div>
+<div class="k"><div class="t">CAPEX ₽/м² NSA</div><div class="v" id="capex_m2"></div></div>
+<div class="k"><div class="t">Маржа девелопера %</div><div class="v" id="margin_pct"></div></div>
+<div class="k"><div class="t">Запас к цене ₽/м²</div><div class="v" id="buffer"></div></div>
+</div>
+
+<div class="flags" id="flags"></div>
+</div>
+
+</div>
+
+<script>
+function n(id){return parseFloat(document.getElementById(id).value)||0}
+
+function rub(x){return Math.round(x).toLocaleString("ru-RU")+" ₽"}
+function rubm2(x){return Math.round(x).toLocaleString("ru-RU")+" ₽/м²"}
+function percent(x){return (x*100).toLocaleString("ru-RU",{minimumFractionDigits:1,maximumFractionDigits:1})+" %"}
+
+function scenario(priceMul, smrMul){
+let gba=n("gba"), nsa=n("nsa")
+let price=n("price")*priceMul
+
+let direct=(gba*(n("c1")+n("c2")+n("c3")+n("c4")+n("c5")+n("c6"))+n("lift"))*smrMul
+let overhead=direct*n("overhead")/100
+let gp=(direct+overhead)*n("gp")/100
+let reserve=(direct+overhead+gp)*n("reserve")/100
+let smr=direct+overhead+gp+reserve
+
+let other=n("land")+n("tu")+n("design")+n("interest")+n("bank")
+let capex=smr+other
+
+let revenue=nsa*price
+let commercial=revenue*n("commercial")/100
+let profit=revenue-capex-commercial
+let group_profit=revenue-(direct+overhead+other+commercial)
+
+return {revenue,smr,capex,commercial,profit,group_profit,price,gba,nsa}
+}
+
+function calc(){
+let base=scenario(1,1)
+let stress=scenario(1+n("stress_price")/100,1+n("stress_smr")/100)
+
+document.getElementById("rev").innerHTML=rub(base.revenue)
+document.getElementById("smr").innerHTML=rub(base.smr)
+document.getElementById("capex").innerHTML=rub(base.capex)
+document.getElementById("comm").innerHTML=rub(base.commercial)
+document.getElementById("profit").innerHTML=rub(base.profit)
+document.getElementById("group").innerHTML=rub(base.group_profit)
+
+document.getElementById("rev_s").innerHTML=rub(stress.revenue)
+document.getElementById("smr_s").innerHTML=rub(stress.smr)
+document.getElementById("capex_s").innerHTML=rub(stress.capex)
+document.getElementById("comm_s").innerHTML=rub(stress.commercial)
+document.getElementById("profit_s").innerHTML=rub(stress.profit)
+document.getElementById("group_s").innerHTML=rub(stress.group_profit)
+
+document.getElementById("smr_m2").innerHTML=rubm2(base.smr/base.gba)
+document.getElementById("capex_m2").innerHTML=rubm2(base.capex/base.nsa)
+document.getElementById("margin_pct").innerHTML=percent(base.profit/base.revenue)
+document.getElementById("buffer").innerHTML=rubm2(base.price-base.capex/base.nsa)
+
+let flags=""
+if(base.profit>0) flags+="<div class='green'>Проект прибыльный</div>"
+else flags+="<div class='red'>Проект убыточный</div>"
+
+if(base.profit/base.revenue<0.1) flags+="<div class='warn'>Маржа < 10% — риск для банка</div>"
+
+document.getElementById("flags").innerHTML=flags
+}
+
+document.querySelectorAll("input").forEach(i=>i.addEventListener("input",calc))
+calc()
+</script>
+
+</body>
+</html>
